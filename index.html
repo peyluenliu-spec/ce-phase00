@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="CE 驗證">
+<meta name="theme-color" content="#1f3a5f">
+<title>Commute English · Phase 00 驗證</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --ink:#1c2430; --mute:#6b7685; --line:#e3e7ec; --accent:#1f6feb; --ok:#1a7f37; --bad:#cf222e; --warn:#9a6700; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#0f141a; --card:#161d26; --ink:#e6edf3; --mute:#8b98a8; --line:#273240; --accent:#4c9aff; --ok:#3fb950; --bad:#f85149; --warn:#d29922; } }
+  * { box-sizing:border-box; }
+  body { margin:0; font:16px/1.5 -apple-system, "PingFang TC", "Noto Sans TC", sans-serif; background:var(--bg); color:var(--ink);
+         padding: env(safe-area-inset-top) 0 calc(env(safe-area-inset-bottom) + 24px); }
+  header { padding:20px 16px 8px; }
+  h1 { font-size:20px; margin:0 0 4px; }
+  .sub { color:var(--mute); font-size:13px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; margin:12px; padding:14px; }
+  .card h2 { font-size:16px; margin:0 0 6px; display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .badge { font-size:12px; padding:2px 8px; border-radius:999px; border:1px solid var(--line); color:var(--mute); white-space:nowrap; }
+  .badge.pass { color:var(--ok); border-color:var(--ok); } .badge.fail { color:var(--bad); border-color:var(--bad); } .badge.part { color:var(--warn); border-color:var(--warn); }
+  .steps { margin:6px 0 10px; padding-left:20px; color:var(--mute); font-size:14px; }
+  button, select, input[type=text] { font:inherit; border-radius:10px; border:1px solid var(--line); background:var(--bg); color:var(--ink); padding:9px 12px; }
+  button.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
+  button:disabled { opacity:.45; }
+  .row { display:flex; flex-wrap:wrap; gap:8px; margin:8px 0; align-items:center; }
+  .grow { flex:1; min-width:120px; }
+  .kv { font-size:13px; color:var(--mute); white-space:pre-wrap; word-break:break-all; }
+  .big { font-size:28px; font-variant-numeric:tabular-nums; font-weight:600; }
+  textarea { width:100%; min-height:56px; font:inherit; font-size:14px; border-radius:10px; border:1px solid var(--line); background:var(--bg); color:var(--ink); padding:8px; }
+  .verdict { display:flex; gap:6px; margin-top:8px; }
+  .verdict button { flex:1; padding:7px 0; font-size:14px; }
+  pre { font-size:11px; line-height:1.4; max-height:220px; overflow:auto; background:var(--bg); border-radius:8px; padding:8px; margin:8px 0 0; }
+  .net { position:sticky; top:0; z-index:5; text-align:center; font-size:12px; padding:4px; background:var(--card); border-bottom:1px solid var(--line); }
+  audio { width:100%; margin-top:6px; }
+  ul.recs { list-style:none; padding:0; margin:6px 0; } ul.recs li { display:flex; gap:6px; align-items:center; margin:6px 0; font-size:13px; }
+</style>
+</head>
+<body>
+<div class="net" id="net">檢查網路狀態中…</div>
+<header>
+  <h1>Commute English · Phase 00 驗證</h1>
+  <div class="sub">依序完成 T0～T7，每項測完按「通過／部分／失敗」並寫備註，最後按「匯出結果」。</div>
+  <div class="sub" id="today">今天已學 0 分鐘</div>
+</header>
+
+<section class="card" data-test="T0">
+  <h2>T0 環境與安裝 <span class="badge" id="b-T0">未測</span></h2>
+  <ol class="steps">
+    <li>用 Safari 開啟本頁 → 分享 → 加入主畫面。</li>
+    <li>從主畫面圖示開啟（下方「主畫面模式」需顯示「是」）。</li>
+    <li>填入 iPhone 型號與 iOS 版本（設定 → 一般 → 關於本機）。</li>
+  </ol>
+  <div class="row"><input type="text" id="devModel" class="grow" placeholder="iPhone 型號，例如 iPhone 15"><input type="text" id="devIOS" class="grow" placeholder="iOS 版本，例如 18.6"></div>
+  <div class="row"><button id="btnPersist">申請持久儲存</button><button id="btnEnv">重新整理資訊</button></div>
+  <div class="kv" id="env"></div>
+</section>
+
+<section class="card" data-test="T1">
+  <h2>T1 離線下載與鎖屏連續播放 <span class="badge" id="b-T1">未測</span></h2>
+  <ol class="steps">
+    <li>有網路時按「下載測試音檔」（14 MB，30 分鐘）。</li>
+    <li>開啟飛航模式，可另開藍牙耳機。</li>
+    <li>按播放後鎖定螢幕，放著 10 分鐘以上（理想為聽完 30 分鐘）。音檔每 10 秒一聲短嗶、每分鐘三聲高音。</li>
+    <li>解鎖回到本頁，看「鎖屏檢查」結果。</li>
+  </ol>
+  <div class="row"><button id="btnDl" class="primary">下載測試音檔</button><span class="kv" id="dlState"></span></div>
+  <div class="row">
+    <select id="srcSel" class="grow"><option value="test">測試音檔（30 分鐘）</option></select>
+  </div>
+  <div class="big" id="clock">0:00 / 0:00</div>
+  <div class="row">
+    <button id="btnPrev">⏮ 上一段</button><button id="btnBack">−15 秒</button>
+    <button id="btnPlay" class="primary">▶ 播放</button>
+    <button id="btnFwd">+15 秒</button><button id="btnNext">下一段 ⏭</button>
+  </div>
+  <div class="row"><label>速度</label>
+    <select id="rate"><option>0.5</option><option>0.75</option><option>0.8</option><option>0.9</option><option selected>1.0</option><option>1.1</option><option>1.25</option><option>1.5</option></select>
+    <span class="kv">（「一段」= 60 秒，模擬課程章節）</span>
+  </div>
+  <audio id="player" preload="auto" playsinline></audio>
+  <div class="kv" id="lockSummary">尚無鎖屏紀錄。</div>
+</section>
+
+<section class="card" data-test="T2">
+  <h2>T2 鎖屏控制與耳機按鍵 <span class="badge" id="b-T2">未測</span></h2>
+  <ol class="steps">
+    <li>播放中鎖屏，在鎖屏畫面按暫停、播放、前後跳轉。</li>
+    <li>用耳機按鍵（單擊、雙擊、三擊）操作。</li>
+    <li>回到本頁，看下方記錄是否收到每個動作。</li>
+  </ol>
+  <div class="kv" id="msLog">尚未收到鎖屏／耳機動作。</div>
+</section>
+
+<section class="card" data-test="T3">
+  <h2>T3 中斷與續播 <span class="badge" id="b-T3">未測</span></h2>
+  <ol class="steps">
+    <li>播放中接一通電話或開啟 Siri，結束後看是否需手動按播放。</li>
+    <li>播放到中途，把 App 從多工畫面滑掉，再重新開啟。</li>
+    <li>按「從上次位置續播」，確認位置正確。</li>
+  </ol>
+  <div class="row"><button id="btnResume">從上次位置續播</button><span class="kv" id="resumeInfo"></span></div>
+</section>
+
+<section class="card" data-test="T4">
+  <h2>T4 匯入課程（可多堂） <span class="badge" id="b-T4">未測</span></h2>
+  <ol class="steps">
+    <li>把課程包解壓縮後的 MP3 存到 iPhone「檔案」。</li>
+    <li>按下方選擇檔案，可一次選多個。</li>
+    <li>在下方清單按「播放」，或到 T1 的選單選擇該堂，鎖屏播完。</li>
+  </ol>
+  <div class="row"><input type="file" id="fileIn" accept="audio/*,.mp3,.m4a" multiple><span class="kv" id="impState"></span></div>
+  <ul class="recs" id="lessonList"></ul>
+</section>
+
+<section class="card" data-test="T5">
+  <h2>T5 離線錄音 <span class="badge" id="b-T5">未測</span></h2>
+  <ol class="steps">
+    <li>開飛航模式，按「開始錄音」講 30 秒，再按「停止」。</li>
+    <li>回放確認聲音清楚；把 App 滑掉重開，確認錄音還在。</li>
+  </ol>
+  <div class="row"><button id="btnRec" class="primary">● 開始錄音</button><span class="big" id="recClock" style="font-size:20px">0:00</span></div>
+  <div class="kv" id="recInfo"></div>
+  <ul class="recs" id="recList"></ul>
+</section>
+
+<section class="card" data-test="T6">
+  <h2>T6 FSRS 複習排程 <span class="badge" id="b-T6">未測</span></h2>
+  <ol class="steps"><li>按「執行」，確認無錯誤、耗時合理，並可在重開後讀回結果。</li></ol>
+  <div class="row"><button id="btnFsrs" class="primary">執行 FSRS 測試</button></div>
+  <div class="kv" id="fsrsOut"></div>
+</section>
+
+<section class="card" data-test="T7">
+  <h2>T7 儲存空間與快取保存 <span class="badge" id="b-T7">未測</span></h2>
+  <ol class="steps">
+    <li>記下目前用量；隔 3～7 天、未開啟本 App 後再開，確認測試音檔與錄音仍在。</li>
+  </ol>
+  <div class="row"><button id="btnStore">檢查儲存狀態</button></div>
+  <div class="kv" id="storeOut"></div>
+</section>
+
+<section class="card">
+  <h2>結果與匯出</h2>
+  <div class="row"><button id="btnExport" class="primary">匯出結果（JSON）</button><button id="btnLog">顯示事件紀錄</button><button id="btnWipe">清除全部測試資料</button></div>
+  <pre id="logView" hidden></pre>
+</section>
+
+<template id="verdictTpl">
+  <textarea placeholder="備註：裝置狀態、耳機型號、發生什麼事…"></textarea>
+  <div class="verdict"><button data-v="pass">通過</button><button data-v="part">部分</button><button data-v="fail">失敗</button></div>
+</template>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
