@@ -5,28 +5,49 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="CE 驗證">
-<meta name="theme-color" content="#1f3a5f">
+<meta name="theme-color" content="#F6F2EA">
 <title>Commute English · Phase 00 驗證</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;900&family=Fraunces:opsz,wght@9..144,600&display=swap" rel="stylesheet">
 <style>
-  :root { --bg:#f6f7f9; --card:#fff; --ink:#1c2430; --mute:#6b7685; --line:#e3e7ec; --accent:#1f6feb; --ok:#1a7f37; --bad:#cf222e; --warn:#9a6700; }
-  @media (prefers-color-scheme: dark) { :root { --bg:#0f141a; --card:#161d26; --ink:#e6edf3; --mute:#8b98a8; --line:#273240; --accent:#4c9aff; --ok:#3fb950; --bad:#f85149; --warn:#d29922; } }
+  :root { --bg:#F6F2EA; --card:#FFFDF8; --ink:#1E1B16; --mute:#6E665A; --line:#E1D9CA; --accent:#2F5D50; --ok:#2F5D50; --bad:#A3472E; --warn:#8A6A12;
+          --serif:"Noto Serif TC","Songti TC",serif; --latin:"Fraunces",Georgia,serif; }
   * { box-sizing:border-box; }
-  body { margin:0; font:16px/1.5 -apple-system, "PingFang TC", "Noto Sans TC", sans-serif; background:var(--bg); color:var(--ink);
+  body { margin:0; font:16px/1.55 "Noto Sans TC", -apple-system, "PingFang TC", sans-serif; background:var(--bg); color:var(--ink);
          padding: env(safe-area-inset-top) 0 calc(env(safe-area-inset-bottom) + 24px); }
   header { padding:20px 16px 8px; }
+  .home { padding: 28px 24px 8px; }
+  .kicker { font-size:12px; letter-spacing:2px; color:var(--mute); }
+  .hl { font-family:var(--serif); font-weight:900; font-size:32px; line-height:1.2; margin:8px 0 0; }
+  .bar { height:6px; border-radius:3px; background:#E4DDCF; margin-top:8px; } .bar > div { height:6px; border-radius:3px; background:var(--accent); width:0; transition:width .4s; }
+  .split { display:flex; justify-content:space-between; font-size:13px; color:var(--mute); }
+  .next { margin-top:24px; border-top:2px solid var(--ink); padding-top:14px; display:flex; flex-direction:column; gap:8px; }
+  .next .lab { font-size:12px; letter-spacing:2px; color:var(--accent); font-weight:700; }
+  .next .ttl { font-family:var(--latin); font-size:28px; line-height:1.15; }
+  .next .sub2 { font-size:14px; color:var(--mute); }
+  .cta { height:54px; border-radius:27px; border:0; background:var(--ink); color:var(--bg); font:500 16px "Noto Sans TC",sans-serif; display:flex; align-items:center; justify-content:center; gap:10px; margin-top:6px; width:100%; }
+  .np { margin-top:14px; background:var(--card); border:1px solid var(--line); border-radius:16px; padding:12px 14px; display:flex; flex-direction:column; gap:8px; }
+  .np .chap { font-size:13px; color:var(--accent); font-weight:500; }
+  .np .ctl { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:6px; } .np .ctl button { padding:9px 0; font-size:14px; }
+  .sec { font-family:var(--serif); font-weight:600; font-size:17px; margin:26px 0 4px; }
+  .toc { list-style:none; margin:0; padding:0; } .toc li { display:flex; gap:12px; align-items:baseline; padding:11px 0; border-bottom:1px solid var(--line); }
+  .toc .n { font-family:var(--latin); font-size:18px; width:26px; color:var(--mute); } .toc .t { flex:1; font-size:15px; } .toc .m { font-size:12px; color:var(--mute); }
+  .toc li.done { color:#9A9184; } .toc li.done .t { text-decoration:line-through; } .toc li.cur .n { color:var(--accent); } .toc li.cur .t { font-weight:500; }
+  .toc button { padding:6px 12px; font-size:13px; border-radius:999px; }
+  .tools { margin:28px 12px 0; } .tools > summary { font-family:var(--serif); font-size:16px; font-weight:600; padding:10px 4px; color:var(--ink); }
   h1 { font-size:20px; margin:0 0 4px; }
   .sub { color:var(--mute); font-size:13px; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; margin:12px; padding:14px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; margin:12px 0; padding:14px; }
   .card h2 { font-size:16px; margin:0 0 6px; display:flex; justify-content:space-between; align-items:center; gap:8px; }
   .badge { font-size:12px; padding:2px 8px; border-radius:999px; border:1px solid var(--line); color:var(--mute); white-space:nowrap; }
   .badge.pass { color:var(--ok); border-color:var(--ok); } .badge.fail { color:var(--bad); border-color:var(--bad); } .badge.part { color:var(--warn); border-color:var(--warn); }
   .steps { margin:6px 0 10px; padding-left:20px; color:var(--mute); font-size:14px; }
   button, select, input[type=text] { font:inherit; border-radius:10px; border:1px solid var(--line); background:var(--bg); color:var(--ink); padding:9px 12px; }
-  button.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
+  button.primary { background:var(--ink); color:var(--bg); border-color:var(--ink); }
   button:disabled { opacity:.45; }
   .row { display:flex; flex-wrap:wrap; gap:8px; margin:8px 0; align-items:center; }
   .grow { flex:1; min-width:120px; }
@@ -43,11 +64,28 @@
 </head>
 <body>
 <div class="net" id="net">檢查網路狀態中…</div>
-<header>
-  <h1>Commute English · Phase 00 驗證</h1>
-  <div class="sub">依序完成 T0～T7，每項測完按「通過／部分／失敗」並寫備註，最後按「匯出結果」。</div>
-  <div class="sub" id="today">今天已學 0 分鐘</div>
-</header>
+<main class="home">
+  <div class="kicker" id="hDate"></div>
+  <h1 class="hl" id="hHead">今天，<br>聽兩篇故事。</h1>
+  <div style="margin-top:20px">
+    <div class="split"><span id="today">今日 0 / 30 分鐘</span><span id="hWeek"></span></div>
+    <div class="bar"><div id="hBar"></div></div>
+  </div>
+  <div class="next" id="nextBox">
+    <div class="lab" id="nextLab">尚未匯入課程</div>
+    <div class="ttl" id="nextTtl">先到下方 T4 匯入課程包</div>
+    <div class="sub2" id="nextSub">一次選取所有 MP3 與 JSON 檔</div>
+    <button class="cta" id="btnGo"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg><span id="btnGoTxt">開始這一堂</span></button>
+  </div>
+  <div class="np" id="np" hidden>
+    <div class="split"><span class="chap" id="npChap"></span><span id="npTime" style="white-space:nowrap;margin-left:8px">0:00</span></div>
+    <div class="bar" style="margin-top:0"><div id="npBar"></div></div>
+    <div class="ctl"><button id="npPrev" aria-label="上一段">上段</button><button id="npBack" aria-label="倒退 15 秒">−15</button><button id="npPlay" class="primary">暫停</button><button id="npFwd" aria-label="快轉 15 秒">+15</button><button id="npNext" aria-label="下一段">下段</button></div>
+  </div>
+  <div class="sec">本週目錄</div>
+  <ul class="toc" id="toc"><li><span class="t" style="color:var(--mute)">尚未匯入課程</span></li></ul>
+</main>
+<details class="tools" id="tools"><summary>驗證工具（T0～T7）</summary>
 
 <section class="card" data-test="T0">
   <h2>T0 環境與安裝 <span class="badge" id="b-T0">未測</span></h2>
@@ -81,7 +119,7 @@
   </div>
   <div class="row"><label>速度</label>
     <select id="rate"><option>0.5</option><option>0.75</option><option>0.8</option><option>0.9</option><option selected>1.0</option><option>1.1</option><option>1.25</option><option>1.5</option></select>
-    <span class="kv">（「一段」= 60 秒，模擬課程章節）</span>
+    <span class="kv">（有章節檔時跳到真正段落，否則每段 60 秒）</span>
   </div>
   <audio id="player" preload="auto" playsinline></audio>
   <div class="kv" id="lockSummary">尚無鎖屏紀錄。</div>
@@ -110,11 +148,11 @@
 <section class="card" data-test="T4">
   <h2>T4 匯入課程（可多堂） <span class="badge" id="b-T4">未測</span></h2>
   <ol class="steps">
-    <li>把課程包解壓縮後的 MP3 存到 iPhone「檔案」。</li>
-    <li>按下方選擇檔案，可一次選多個。</li>
+    <li>把課程包解壓縮到 iPhone「檔案」。</li>
+    <li>按下方選擇檔案，一次選取所有 MP3 與同名 JSON（章節）。</li>
     <li>在下方清單按「播放」，或到 T1 的選單選擇該堂，鎖屏播完。</li>
   </ol>
-  <div class="row"><input type="file" id="fileIn" accept="audio/*,.mp3,.m4a" multiple><span class="kv" id="impState"></span></div>
+  <div class="row"><input type="file" id="fileIn" accept="audio/*,.mp3,.m4a,.json,application/json" multiple><span class="kv" id="impState"></span></div>
   <ul class="recs" id="lessonList"></ul>
 </section>
 
@@ -150,6 +188,8 @@
   <div class="row"><button id="btnExport" class="primary">匯出結果（JSON）</button><button id="btnLog">顯示事件紀錄</button><button id="btnWipe">清除全部測試資料</button></div>
   <pre id="logView" hidden></pre>
 </section>
+
+</details>
 
 <template id="verdictTpl">
   <textarea placeholder="備註：裝置狀態、耳機型號、發生什麼事…"></textarea>

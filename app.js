@@ -1,7 +1,8 @@
 // Commute English · Phase 00 iPhone 驗證工具
 import { fsrs, createEmptyCard, Rating, generatorParameters } from './vendor/ts-fsrs.js';
 
-const VERSION = 'phase00-1.1.0';
+const VERSION = 'phase00-1.2.0';
+const GOAL_MIN = 30;
 const $ = (id) => document.getElementById(id);
 const fmt = (s) => { s = Math.max(0, Math.floor(s || 0)); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
 
@@ -161,10 +162,7 @@ async function flushTime() {
   if (curSrc.startsWith('lesson:')) { const st = (await get('kv', 'lessonSec')) || {}; const n = srcName(curSrc); st[n] = (st[n] || 0) + s; await put('kv', 'lessonSec', st); }
   paintToday();
 }
-async function paintToday() {
-  const daily = (await get('kv', 'daily')) || {};
-  $('today').textContent = `今天已學 ${Math.round((daily[dayKey()] || 0) / 60)} 分鐘（含測試音檔）`;
-}
+async function paintToday() { renderHome(); }
 const blobKey = (which) => which.startsWith('lesson:') ? 'lesson:' + decodeURIComponent(which.slice(7)) : which;
 const srcName = (which) => which === 'test' ? 'Phase 00 測試音檔' : decodeURIComponent(which.replace(/^lesson:/, ''));
 async function loadSrc(which) {
@@ -173,6 +171,7 @@ async function loadSrc(which) {
   if (objUrl) URL.revokeObjectURL(objUrl);
   objUrl = URL.createObjectURL(blob); player.src = objUrl; curSrc = which;
   player.playbackRate = +$('rate').value;
+  if (which.startsWith('lesson:')) { const n = srcName(which); const m = await get('kv', 'chap:' + n); chapCache[n] = m?.chapters || null; }
   setMeta(); return true;
 }
 function setMeta() {
@@ -186,7 +185,16 @@ async function togglePlay() {
   else player.pause();
 }
 const seek = (d) => { player.currentTime = Math.min(Math.max(0, player.currentTime + d), player.duration || 0); };
-const chapter = (dir) => { const c = Math.floor(player.currentTime / 60); player.currentTime = Math.max(0, (dir > 0 ? c + 1 : (player.currentTime % 60 < 3 ? c - 1 : c)) * 60); };
+const chapter = (dir) => {
+  const ch = curChapters(); const t = player.currentTime;
+  if (ch && ch.length) {
+    const starts = ch.map((c) => c.start_sec);
+    if (dir > 0) { const nx = starts.find((s) => s > t + 0.5); if (nx != null) player.currentTime = nx; return; }
+    const cur = [...starts].reverse().find((s) => s <= t + 0.3) ?? 0; const prev = [...starts].reverse().find((s) => s < cur) ?? 0;
+    player.currentTime = t - cur < 3 ? prev : cur; return;
+  }
+  const c = Math.floor(t / 60); player.currentTime = Math.max(0, (dir > 0 ? c + 1 : (t % 60 < 3 ? c - 1 : c)) * 60);
+};
 
 function setupPlayer() {
   $('btnDl').onclick = download;
@@ -195,19 +203,23 @@ function setupPlayer() {
   $('btnPrev').onclick = () => chapter(-1); $('btnNext').onclick = () => chapter(1);
   $('rate').onchange = () => { player.playbackRate = +$('rate').value; log('T1', 'rate', { rate: player.playbackRate }); };
   $('srcSel').onchange = () => { player.pause(); curSrc = null; };
-  for (const ev of ['play', 'pause', 'ended', 'stalled', 'waiting', 'error', 'emptied']) player.addEventListener(ev, () => {
+  for (const ev of ['play', 'pause', 'ended', 'stalled', 'waiting', 'error', 'emptied', 'loadedmetadata']) player.addEventListener(ev, () => {
     log('T1', ev, { pos: +player.currentTime.toFixed(1), src: curSrc, err: player.error?.code });
     $('btnPlay').textContent = player.paused ? '▶ 播放' : '⏸ 暫停';
     if (ev === 'play') lastPos = player.currentTime;
-    if (ev === 'pause' || ev === 'ended') { accrue(); saveResume(); flushTime().then(renderLessons); }
+    if (ev === 'ended' && curSrc?.startsWith('lesson:')) { get('kv', 'lessonDone').then((d) => { d = d || {}; d[srcName(curSrc)] = dayKey(); return put('kv', 'lessonDone', d); }).then(renderHome); }
+    if (ev === 'loadedmetadata' && curSrc?.startsWith('lesson:')) {}
+    paintGo(); paintNp();
+    if (ev === 'pause' || ev === 'ended') { accrue(); saveResume(); flushTime().then(() => { renderLessons(); renderHome(); }); }
   });
   player.addEventListener('seeking', () => { lastPos = null; });
   player.addEventListener('seeked', () => { lastPos = player.currentTime; });
   player.addEventListener('timeupdate', () => {
     accrue();
     $('clock').textContent = `${fmt(player.currentTime)} / ${fmt(player.duration)}`;
+    paintNp();
     const now = Date.now();
-    if (now - lastTick > 15000) { lastTick = now; log('T1', 'tick', { pos: +player.currentTime.toFixed(1), rate: player.playbackRate }); saveResume(); flushTime(); renderLessons(); }
+    if (now - lastTick > 15000) { lastTick = now; log('T1', 'tick', { pos: +player.currentTime.toFixed(1), rate: player.playbackRate }); saveResume(); flushTime(); renderLessons(); renderHome(); }
     if ('mediaSession' in navigator && navigator.mediaSession.setPositionState && player.duration) {
       try { navigator.mediaSession.setPositionState({ duration: player.duration, playbackRate: player.playbackRate, position: Math.min(player.currentTime, player.duration) }); } catch (_) {}
     }
@@ -275,14 +287,18 @@ function setupImport() {
   $('fileIn').onchange = async (e) => {
     const files = [...e.target.files]; if (!files.length) return;
     const names = await lessonNames(); let bytes = 0;
-    for (const f of files) {
+    let nj = 0;
+    for (const f of files.filter((x) => /\.json$/i.test(x.name))) {
+      try { const meta = JSON.parse(await f.text()); const n = (meta.file || f.name).replace(/\.(mp3|m4a|json)$/i, ''); await put('kv', 'chap:' + n, meta); nj++; } catch (err) { log('T4', 'json-error', { name: f.name, msg: err.message }); }
+    }
+    for (const f of files.filter((x) => !/\.json$/i.test(x.name))) {
       const n = f.name.replace(/\.(mp3|m4a)$/i, '');
       await put('blobs', 'lesson:' + n, f); if (!names.includes(n)) names.push(n); bytes += f.size;
       log('T4', 'imported', { name: n, bytes: f.size, type: f.type });
     }
     names.sort(); await put('kv', 'lessons', names);
-    $('impState').textContent = `已匯入 ${files.length} 個（${(bytes / 1048576).toFixed(1)} MB）`;
-    e.target.value = ''; refreshDl();
+    $('impState').textContent = `已匯入音檔 ${files.length - nj} 個（${(bytes / 1048576).toFixed(1)} MB）、章節 ${nj} 個`;
+    e.target.value = ''; refreshDl(); renderHome();
   };
 }
 
@@ -380,6 +396,83 @@ async function wipe() {
   localStorage.clear(); location.reload();
 }
 
+
+/* ---------- home (B 晨光紙本) ---------- */
+function parseName(n) {
+  const m = /^W(\d+)-L(\d+)_(.+)$/.exec(n);
+  if (!m) return { week: null, no: null, topics: n };
+  return { week: +m[1], no: +m[2], topics: m[3].split('_').join(' ＋ ') };
+}
+async function lessonInfo(n) {
+  const meta = (await get('kv', 'chap:' + n)) || null;
+  const titles = meta ? [...new Set(meta.chapters.map((c) => c.chapter.split('｜')).filter((p) => p.length === 3).map((p) => p[0] + '：' + p[1]))] : [];
+  const dur = meta?.duration_sec || ((await get('kv', 'lessonDur')) || {})[n] || null;
+  return { ...parseName(n), titles, dur, chapters: meta?.chapters || null };
+}
+async function isDone(n, info) {
+  const done = (await get('kv', 'lessonDone')) || {}; if (done[n]) return true;
+  const st = (await get('kv', 'lessonSec')) || {}; return !!(info.dur && (st[n] || 0) >= info.dur * 0.85);
+}
+let nextName = null;
+async function renderHome() {
+  const d = new Date(); const wd = '日一二三四五六'[d.getDay()];
+  $('hDate').textContent = `${d.getMonth() + 1} 月 ${d.getDate()} 日 · 星期${wd}`;
+  const daily = (await get('kv', 'daily')) || {};
+  const todayMin = Math.round((daily[dayKey()] || 0) / 60);
+  const mon = new Date(d); mon.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  let week = 0; for (let i = 0; i < 7; i++) { const x = new Date(mon); x.setDate(mon.getDate() + i); const k = `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; week += daily[k] || 0; }
+  $('today').textContent = `今日 ${todayMin} / ${GOAL_MIN} 分鐘`;
+  $('hWeek').textContent = `本週 ${(week / 3600).toFixed(1)} 小時`;
+  $('hBar').style.width = Math.min(100, todayMin / GOAL_MIN * 100) + '%';
+  $('hHead').innerHTML = todayMin >= GOAL_MIN ? '今天的目標，<br>達成了。' : todayMin > 0 ? '再一堂，<br>就更接近了。' : '今天，<br>聽兩篇故事。';
+  const names = await lessonNames(); const st = (await get('kv', 'lessonSec')) || {};
+  const toc = $('toc'); toc.innerHTML = names.length ? '' : '<li><span class="t" style="color:var(--mute)">尚未匯入課程</span></li>';
+  nextName = null;
+  for (const n of names) {
+    const info = await lessonInfo(n); const done = await isDone(n, info);
+    if (!done && !nextName) nextName = n;
+    const li = document.createElement('li'); if (done) li.className = 'done'; if (n === nextName) li.className = 'cur';
+    const num = document.createElement('span'); num.className = 'n'; num.textContent = String(info.no ?? '·').padStart(2, '0');
+    const t = document.createElement('span'); t.className = 't'; t.textContent = info.titles[0]?.split('：')[1] || info.topics;
+    const m = document.createElement('span'); m.className = 'm'; m.textContent = done ? '已完成' : info.dur ? `${Math.round(info.dur / 60)} 分` : `已聽 ${Math.round((st[n] || 0) / 60)} 分`;
+    const b = document.createElement('button'); b.textContent = '播放'; b.setAttribute('aria-label', '播放 ' + t.textContent);
+    b.onclick = () => playLesson(n);
+    li.append(num, t, m, b); toc.appendChild(li);
+  }
+  if (!nextName && names.length) nextName = names[names.length - 1];
+  if (nextName) {
+    const info = await lessonInfo(nextName);
+    $('nextLab').textContent = `下一堂 · 第 ${info.no ?? '?'} 堂${info.dur ? ' · ' + Math.round(info.dur / 60) + ' 分鐘' : ''}`;
+    $('nextTtl').textContent = info.titles[0]?.split('：')[1] || info.topics;
+    $('nextSub').innerHTML = info.titles.length ? info.titles.map((x) => x.replace(/[&<>]/g, '')).join('<br>') : info.topics;
+  }
+  paintGo();
+}
+function paintGo() {
+  const playing = curSrc && !player.paused;
+  $('btnGo').querySelector('svg').innerHTML = playing ? '<path d="M7 4h4v16H7zM13 4h4v16h-4z"/>' : '<path d="M7 4l13 8-13 8z"/>';
+  $('btnGoTxt').textContent = playing ? '暫停' : (curSrc && player.currentTime > 0 && curSrc === 'lesson:' + encodeURIComponent(nextName || '')) ? '繼續播放' : '開始這一堂';
+  $('np').hidden = !curSrc;
+  $('npPlay').textContent = player.paused ? '播放' : '暫停';
+}
+async function playLesson(n) {
+  const v = 'lesson:' + encodeURIComponent(n);
+  if (curSrc === v) { togglePlay(); return; }
+  $('srcSel').value = v; player.pause(); curSrc = null; await togglePlay();
+}
+function curChapters() {
+  if (!curSrc || !curSrc.startsWith('lesson:')) return null;
+  return chapCache[srcName(curSrc)] || null;
+}
+const chapCache = {};
+function paintNp() {
+  const ch = curChapters(); let name = srcName(curSrc || 'test');
+  if (ch) { const c = [...ch].reverse().find((x) => x.start_sec <= player.currentTime + 0.3); if (c) name = c.chapter.split('｜').slice(-2).join(' · '); }
+  $('npChap').textContent = name;
+  $('npTime').textContent = `${fmt(player.currentTime)} / ${fmt(player.duration)}`;
+  $('npBar').style.width = (player.duration ? player.currentTime / player.duration * 100 : 0) + '%';
+}
+
 /* ---------- boot ---------- */
 (async function boot() {
   paintNet();
@@ -389,6 +482,9 @@ async function wipe() {
   $('btnExport').onclick = exportAll; $('btnWipe').onclick = wipe;
   $('btnLog').onclick = () => { $('logView').hidden = !$('logView').hidden; if (!$('logView').hidden) renderLog(); };
   memLog.push(...(await all('logs')).slice(-80));
-  refreshDl(); paintLock(); paintToday();
+  refreshDl(); paintLock(); renderHome();
+  $('btnGo').onclick = async () => { if (curSrc && (!player.paused || curSrc === 'lesson:' + encodeURIComponent(nextName || ''))) { togglePlay(); return; } if (nextName) playLesson(nextName); else { $('tools').open = true; document.querySelector('[data-test=T4]').scrollIntoView({ behavior: 'smooth' }); } };
+  $('npPlay').onclick = togglePlay; $('npBack').onclick = () => seek(-15); $('npFwd').onclick = () => seek(15);
+  $('npPrev').onclick = () => chapter(-1); $('npNext').onclick = () => chapter(1);
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(() => log('APP', 'sw-registered')).catch((e) => log('APP', 'sw-error', { msg: e.message }));
 })();
